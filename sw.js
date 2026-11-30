@@ -1,5 +1,5 @@
 // Service worker : le site fonctionne hors ligne (réseau d'abord, cache en secours).
-const CACHE = 'marque-points-v9';
+const CACHE = 'marque-points-v10';
 const SHELL = [
   './',
   'index.html',

@@ -1,7 +1,7 @@
 // Dépenses de groupe — interface (un seul téléphone, données dans le navigateur)
 // Le numéro de version force le chargement de app.js et money.js ensemble après une mise à jour.
-import * as M from './money.js?v=9';
-import * as S from '../assets/js/shell.js?v=9';
+import * as M from './money.js?v=10';
+import * as S from '../assets/js/shell.js?v=10';
 
 const KEY = 'marque-points:depenses:v1';
 const COLORS = ['#d9480f', '#1c7ed6', '#2b8a3e', '#ae3ec9', '#e8590c', '#0c8599', '#c2255c', '#5f3dc4', '#868e96', '#a07800', '#364fc7', '#087f5b'];

@@ -284,3 +284,16 @@ table.scores td .s.glancing { color: var(--warn); }
 
 /* Titre d'écran : reçoit le focus à chaque changement d'écran (annoncé par les lecteurs d'écran), sans cadre visible. */
 .topbar .title:focus { outline: none; }
+
+/* Records (meilleurs / pires scores) */
+.records { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; padding: 14px; }
+.records.one { grid-template-columns: minmax(0, 1fr); }
+.rec-h { font-size: 13px; font-weight: 700; color: var(--ink-2); margin-bottom: 4px; }
+.rec-row { display: flex; align-items: center; gap: 8px; padding: 7px 0; border-top: 1px solid var(--line); }
+.rec-h + .rec-row { border-top: 0; }
+.rec-row .rk { width: 20px; text-align: center; font-weight: 800; color: var(--ink-3); flex: none; }
+.rec-row .grow { flex: 1; min-width: 0; }
+.rec-row .grow b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; }
+.rec-row .grow span { display: block; }
+.rec-row .pts { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.record-note { display: grid; gap: 4px; background: var(--gold-soft); border-color: transparent; font-weight: 600; font-size: 15px; }

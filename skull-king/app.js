@@ -1,7 +1,7 @@
 // Skull King — interface du compteur de points
 // Le numéro de version force le chargement de app.js et rules.js ensemble après une mise à jour.
-import * as R from './rules.js?v=9';
-import * as S from '../assets/js/shell.js?v=9';
+import * as R from './rules.js?v=10';
+import * as S from '../assets/js/shell.js?v=10';
 
 const KEY = 'marque-points:skull-king:v1';
 const COLORS = ['#d9480f', '#1c7ed6', '#2b8a3e', '#ae3ec9', '#e8590c', '#0c8599', '#c2255c', '#5f3dc4', '#868e96', '#a07800', '#364fc7', '#087f5b'];
@@ -25,6 +25,23 @@ function ensureDefaults(g) {
   g.rounds.forEach((r) => { if (!r.done) R.fillDefaults(r, ids); });
 }
 try { ensureDefaults(db.current); } catch (err) { console.error(err); }
+
+// ---------- Records ----------
+/** Une partie terminée avant la fin ne compte pas pour les records (moins de manches). */
+function isFullGame(g) {
+  try {
+    return !g.endedEarly && g.rounds.length >= R.roundsFor(g.config, g.players.length).length;
+  } catch (e) {
+    return false;
+  }
+}
+// Les scores sont gardés à part de l'historique (limité à 50 parties) pour que les records durent.
+if (!Array.isArray(db.scores)) {
+  db.scores = [];
+  for (const g of db.history) {
+    try { if (isFullGame(g)) db.scores.push(...R.scoreEntries(g)); } catch (e) { /* partie illisible : ignorée */ }
+  }
+}
 function save() {
   try {
     localStorage.setItem(KEY, JSON.stringify(db));
@@ -50,6 +67,12 @@ const uid = () => Math.random().toString(36).slice(2, 9);
 const initial = (name) => esc((name || '?').trim().charAt(0).toUpperCase() || '?');
 const avatar = (p) => `<span class="avatar" style="--c:${p.color}" aria-hidden="true">${initial(p.name)}</span>`;
 const plural = (n, one, many) => `${fmt(n)} ${Math.abs(n) > 1 ? many : one}`;
+/** « 12 nov. », avec l'année seulement si ce n'est pas l'année en cours. */
+const dateShort = (t) => {
+  const d = new Date(t);
+  const sameYear = d.getFullYear() === new Date().getFullYear();
+  return d.toLocaleDateString('fr-FR', sameYear ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short', year: 'numeric' });
+};
 const dateFr = (t) => new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
 
 // Fenêtre native et zone de messages, en dehors de #app.
@@ -112,7 +135,7 @@ function viewHome() {
         return `<button class="history-item" data-act="viewPast" data-id="${h.id}">
           <span style="font-size:22px">🏆</span>
           <span class="grow"><b>${esc(list[0].name)} · ${fmt(list[0].total)} pts</b>
-          <span class="muted small">${dateFr(h.finishedAt || h.createdAt)} · ${list.length} joueurs · ${h.rounds.length} manches</span></span>
+          <span class="muted small">${dateShort(h.finishedAt || h.createdAt)} · ${list.length} joueurs · ${plural(h.rounds.length, 'manche', 'manches')}${h.endedEarly ? ' · arrêtée avant la fin' : ''}</span></span>
           <span class="muted">›</span></button>`;
       }).join('')}
     </div>` : '';
@@ -131,8 +154,25 @@ function viewHome() {
       </div>
       ${resume}
       <button class="btn ${g ? '' : 'btn-primary'} btn-lg btn-block" data-act="newGame">${g ? 'Nouvelle partie' : 'Commencer une partie'}</button>
+      ${viewRecords()}
       ${histHtml}
     </div></main>`;
+}
+
+/** Top 3 des meilleurs et des pires scores jamais faits sur ce téléphone. */
+function viewRecords() {
+  const { best, worst } = R.leaderboard(db.scores || []);
+  if (!best.length) return '';
+  const row = (e, i, medals) => `<div class="rec-row">
+      <span class="rk">${medals ? ['🥇', '🥈', '🥉'][i] : i + 1}</span>
+      <span class="grow"><b>${esc(e.name)}</b><span class="tiny muted">${dateShort(e.at)}</span></span>
+      <b class="pts ${cls(e.total)}">${fmt(e.total)}</b></div>`;
+  return `
+    <div class="section-title">Records</div>
+    <div class="card records ${worst.length ? '' : 'one'}">
+      <div><div class="rec-h">Meilleurs scores</div>${best.map((e, i) => row(e, i, true)).join('')}</div>
+      ${worst.length ? `<div><div class="rec-h">Pires scores</div>${worst.map((e, i) => row(e, i, false)).join('')}</div>` : ''}
+    </div>`;
 }
 
 // ---------- Écran : préparation ----------
@@ -665,6 +705,22 @@ function viewScores() {
 }
 
 // ---------- Fin de partie ----------
+/** Joueurs de cette partie qui entrent dans le top 3 ou le flop 3. */
+function newRecordsNote(g) {
+  const scores = db.scores || [];
+  // Pas d'annonce tant qu'il n'y a pas d'autres scores à battre (sinon tout le monde « bat un record »).
+  if (scores.filter((e) => e.gameId !== g.id).length < 3) return '';
+  const { best, worst } = R.leaderboard(scores);
+  const lines = [];
+  best.forEach((e, i) => {
+    if (e.gameId === g.id) lines.push(`🏆 ${esc(e.name)} : ${i === 0 ? 'meilleur score de tous les temps !' : `${i + 1}e meilleur score de tous les temps`}`);
+  });
+  worst.forEach((e, i) => {
+    if (e.gameId === g.id) lines.push(`💀 ${esc(e.name)} : ${i === 0 ? 'pire score de tous les temps' : `${i + 1}e pire score de tous les temps`}`);
+  });
+  return lines.length ? `<div class="card record-note">${lines.map((l) => `<div>${l}</div>`).join('')}</div>` : '';
+}
+
 function viewEnd(g, isPast) {
   const list = R.ranking(g);
   const top = [list[1], list[0], list[2]];
@@ -685,6 +741,7 @@ function viewEnd(g, isPast) {
     <main class="page no-bar"><div class="wrap stack">
       <div class="sk-hero" style="padding-top:12px"><h1>${winners.join(' & ')}</h1>
         <p class="muted">${winners.length > 1 ? 'se partagent' : 'remporte'} le titre de Capitaine des Sept Mers !</p></div>
+      ${isPast ? '' : newRecordsNote(g)}
       <div class="podium">${podium}</div>
       <div class="rank-list">${list.slice(3).map((p) => `<div class="card rank-item"><span class="r">${p.rank}</span>${avatar(p)}<span class="nm">${esc(p.name)}</span><span class="total">${fmt(p.total)}</span></div>`).join('')}</div>
       <div class="section-title">Détail</div>
@@ -807,6 +864,10 @@ function finishGame(g) {
   g.phase = 'recap';
   db.history.push(JSON.parse(JSON.stringify(g)));
   if (db.history.length > 50) db.history.shift();
+  if (isFullGame(g)) {
+    db.scores.push(...R.scoreEntries(g));
+    if (db.scores.length > 3000) db.scores.splice(0, db.scores.length - 3000);
+  }
   save();
   go('play');
 }
@@ -838,8 +899,13 @@ const actions = {
   rematchPast: (d) => startSetup(db.history.find((h) => h.id === d.id)),
   viewPast: (d) => { ui.past = db.history.find((h) => h.id === d.id); if (ui.past) go('past'); },
   closePast: () => go('home'),
-  deletePast: (d) => { ui.modal = { type: 'confirm', title: 'Supprimer cette partie ?', text: 'Elle disparaîtra de l’historique de cet appareil.', ok: 'confirmDeletePast', okLabel: 'Supprimer', id: d.id }; render(); },
-  confirmDeletePast: (d) => { db.history = db.history.filter((h) => h.id !== d.id); save(); go('home'); },
+  deletePast: (d) => { ui.modal = { type: 'confirm', title: 'Supprimer cette partie ?', text: 'Elle disparaîtra de l’historique et des records de cet appareil.', ok: 'confirmDeletePast', okLabel: 'Supprimer', id: d.id }; render(); },
+  confirmDeletePast: (d) => {
+    db.history = db.history.filter((h) => h.id !== d.id);
+    db.scores = db.scores.filter((e) => e.gameId !== d.id);
+    save();
+    go('home');
+  },
   rules: () => { ui.modal = { type: 'rules', config: db.current && ui.screen !== 'home' ? db.current.config : (db.lastConfig ? R.normalizeConfig(db.lastConfig) : R.defaultConfig()) }; render(); },
   rulesSetup: () => { ui.modal = { type: 'rules', config: R.normalizeConfig(ui.setup.config) }; render(); },
   menu: () => { ui.modal = { type: 'menu' }; render(); },
@@ -867,6 +933,7 @@ const actions = {
     const g = db.current;
     g.rounds = g.rounds.filter((r) => r.done);
     g.cur = g.rounds.length - 1;
+    g.endedEarly = true;
     finishGame(g);
   },
 

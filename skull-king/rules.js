@@ -490,3 +490,22 @@ export function validateRound(c, round, players, phase = 'result') {
 
   return { errors, notes, destroyed };
 }
+
+/** Scores finaux d'une partie terminée, un par joueur, pour les records. */
+export function scoreEntries(game) {
+  const at = game.finishedAt || game.createdAt || 0;
+  return ranking(game).map((p) => ({
+    gameId: game.id, name: p.name, total: p.total, at, players: game.players.length, rounds: game.rounds.length,
+  }));
+}
+
+/**
+ * Records : les n meilleurs et les n pires scores. À égalité, le plus ancien passe devant.
+ * Un même score n'apparaît jamais dans les deux listes (quand il y a peu de parties).
+ */
+export function leaderboard(entries, n = 3) {
+  const best = entries.slice().sort((a, b) => b.total - a.total || a.at - b.at).slice(0, n);
+  const worst = entries.filter((e) => !best.includes(e))
+    .sort((a, b) => a.total - b.total || a.at - b.at).slice(0, n);
+  return { best, worst };
+}

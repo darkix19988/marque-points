@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   defaultConfig, normalizeConfig, newRound, scoreRound, validateRound,
-  roundsFor, deckSize, bonusDefs, fillDefaults, bonusLimit, handsDealt, recommendedPlayers,
+  roundsFor, deckSize, bonusDefs, fillDefaults, bonusLimit, handsDealt, recommendedPlayers, scoreEntries, leaderboard,
 } from '../skull-king/rules.js';
 
 const cfg = (o = {}) => normalizeConfig({ ...defaultConfig(), ...o });
@@ -190,4 +190,23 @@ test('pas de limite de joueurs : au moins 1 carte par manche', () => {
   assert.equal(recommendedPlayers(cfg()), 8);
   assert.deepEqual(roundsFor(cfg(), 20).slice(0, 4), [1, 2, 3, 3]);
   assert.deepEqual(roundsFor(cfg(), 100), Array(10).fill(1));
+});
+
+test('records : top 3 et flop 3 sans doublon', () => {
+  const e = (name, total, at) => ({ name, total, at });
+  const all = [e('A', 120, 1), e('B', 300, 2), e('C', -50, 3), e('D', 300, 4), e('E', 80, 5), e('F', -10, 6), e('G', 10, 7)];
+  const { best, worst } = leaderboard(all);
+  assert.deepEqual(best.map((x) => x.name), ['B', 'D', 'A']);
+  assert.deepEqual(worst.map((x) => x.name), ['C', 'F', 'G']);
+  const few = leaderboard([e('A', 10, 1), e('B', 20, 2), e('C', 30, 3), e('D', 5, 4)]);
+  assert.deepEqual(few.best.map((x) => x.name), ['C', 'B', 'A']);
+  assert.deepEqual(few.worst.map((x) => x.name), ['D']);
+});
+
+test('records : un score par joueur et par partie', () => {
+  const r = round(1, [1, 0], [1, 0]);
+  r.done = true;
+  const game = { id: 'g1', finishedAt: 5, config: cfg(), players: players.slice(0, 2), rounds: [r] };
+  const list = scoreEntries(game);
+  assert.deepEqual(list.map((x) => [x.name, x.total, x.gameId]), [['A', 20, 'g1'], ['B', 10, 'g1']]);
 });
