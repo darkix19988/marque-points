@@ -1,10 +1,16 @@
 # Marque-points
 
-Compteurs de points pour jeux de société et partage des dépenses entre amis, en ligne avec GitHub Pages. Le site est statique, sans dépendance ni étape de build, et il fonctionne hors ligne une fois chargé.
+Compteurs de points pour jeux de société et partage des dépenses entre amis, en ligne avec GitHub Pages. Le site est statique, sans dépendance ni étape de build, et le compteur ainsi que les dépenses fonctionnent hors ligne une fois chargés.
 
 ## Jeux
 
-### Skull King
+### Skull King en ligne
+
+Depuis `en-ligne/`, créez ou rejoignez une table de 2 à 9 joueurs. Le code est distinct du lien. L’option « J’ai un lien d’invitation » accepte aussi un lien du site autonome. Le bouton Accueil permet de revenir dans Marque-points sans supprimer la table. Pour reprendre, utilisez le même navigateur et la même adresse de jeu.
+
+Le client est chargé depuis le serveur de jeu personnel. Les tables utilisent Internet et expirent au bout de 24 h. Le cache hors ligne contient la page d’accès, aucune donnée de salon. Les données du compteur et des dépenses ne sont pas envoyées au serveur de jeu.
+
+### Compteur Skull King
 
 - **Éditions** : édition actuelle (Grandpa Beck's, 2021 et après) et ancienne édition (Schmidt, Scary Mary).
 - **Décomptes** : Skull King (classique) et Rascal, avec l'option Mitraille / Boulet de canon.
@@ -34,6 +40,7 @@ Partage des frais d'un groupe (week-end, coloc, soirée), sur un seul téléphon
 ```
 index.html            accueil, liste des jeux
 assets/               styles et icônes partagés
+en-ligne/index.html   jeu connecté et retour à l’accueil
 skull-king/rules.js   règles et calcul des points (sans DOM, testé)
 skull-king/app.js     interface
 depenses/money.js     calculs du partage des dépenses (sans DOM, testé)

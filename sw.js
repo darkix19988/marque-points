@@ -1,5 +1,5 @@
 // Service worker : le site fonctionne hors ligne (réseau d'abord, cache en secours).
-const CACHE = 'marque-points-v10';
+const CACHE = 'marque-points-v11';
 const SHELL = [
   './',
   'index.html',
@@ -10,6 +10,8 @@ const SHELL = [
   'assets/js/shell.js',
   'assets/css/app.css',
   'assets/img/icon.svg',
+  'en-ligne/',
+  'en-ligne/index.html',
   'skull-king/',
   'skull-king/index.html',
   'skull-king/app.js',

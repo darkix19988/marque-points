@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#061c24">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>Skull King en ligne · Marque-points</title>
+  <link rel="preload" href="https://skull-king-entre-amis.darkix1998.workers.dev/cartes.webp" as="image">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="icon" href="../assets/img/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../assets/img/icon-192.png">
+  <style>
+    html { background: #061c24; color: #fff1d2; font: 16px/1.5 system-ui,sans-serif; }
+    body { isolation: isolate; margin: 0; padding-bottom: env(safe-area-inset-bottom); }
+    header { display:flex; align-items:center; justify-content:space-between; padding: 8px 4vw; }
+    body:not(.playing) header { padding-top: env(safe-area-inset-top); }
+    html body.playing header { padding-top: env(safe-area-inset-top); height: calc(60px + env(safe-area-inset-top)); }
+    #home { color: #ffe3a3; font-weight: 650; text-decoration:none; padding:10px 0; white-space:nowrap; text-shadow: 0 1px 5px #03161f; }
+    #home span { display:inline-block; font-size:1.45em; line-height:1; vertical-align:-1px; }
+    @media(max-width:540px) {
+      body #home { font-size:14px; }
+      body header nav { gap:3px; }
+      body #rank-button { padding:7px; font-size:13px; }
+      body #rank-button b { margin-left:5px; }
+      body.playing header button.light { font-size:12px; }
+    }
+    #loading { max-width:440px; margin:15vh auto; padding:24px; text-align:center; }
+    #loading a { color:#ffe3a3; }
+    #loading button, .update-banner button { background:#ffcf80;color:#142332; border:0; border-radius:8px; padding:12px 18px; font-weight:650; }
+    .update-banner { position:fixed; bottom:12px; left:12px; right:12px; display:flex; justify-content:space-between; align-items:center; padding:10px; background:#0b2833; border:1px solid #ffcf80; border-radius:10px; z-index:4; }
+  </style>
+</head>
+<body>
+  <header>
+    <a id="home" href="../" aria-label="Retour à Marque-points"><span aria-hidden="true">‹</span> Accueil</a>
+    <nav><span id="status" role="status"></span><button hidden data-do="rules" class="light">Règles du jeu</button></nav>
+  </header>
+  <main>
+    <section id="loading" role="status">
+      <h1>Skull King en ligne</h1>
+      <p>Connexion au jeu…</p>
+      <noscript>Active JavaScript pour jouer en ligne.</noscript>
+    </section>
+  </main>
+  <dialog aria-labelledby="modal-title"><article></article></dialog>
+  <div id="toast" role="alert"></div>
+  <script src="../assets/js/update.js" data-version="11" data-root="../" defer></script>
+  <script type="module">
+    const host = 'https://skull-king-entre-amis.darkix1998.workers.dev';
+    const loading = document.getElementById('loading');
+    function unavailable() {
+      if (!loading.isConnected) return;
+      loading.innerHTML = '<h1>Jeu en ligne indisponible</h1><p>Vérifiez votre connexion Internet. Le compteur et les dépenses restent accessibles hors ligne.</p><button>Réessayer</button><p><a href="../skull-king/">Ouvrir le compteur</a></p>';
+      loading.querySelector('button').onclick = () => location.reload();
+    }
+    if (navigator.onLine === false) {
+      unavailable();
+      window.addEventListener('online', () => location.reload(), { once:true });
+    } else {
+      const css = document.createElement('link');
+      css.rel = 'stylesheet';
+      css.href = host + '/style.css';
+      css.onload = async () => {
+        try {
+          await import(host + '/app.js');
+          document.querySelector('[data-do="rules"]').hidden = false;
+        } catch { unavailable(); }
+      };
+      css.onerror = unavailable;
+      document.head.append(css);
+    }
+  </script>
+</body>
+</html>

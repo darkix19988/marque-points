@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Marque-points</title>
-  <meta name="description" content="Comptez les points de vos jeux de société, sans calcul ni feuille de score.">
+  <meta name="description" content="Jouez à Skull King en ligne, comptez les points autour de la table ou partagez vos dépenses.">
   <meta name="theme-color" content="#0e1420">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="assets/img/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="assets/img/icon-192.png">
   <script src="assets/js/theme.js"></script>
-  <link rel="stylesheet" href="assets/css/base.css?v=10">
+  <link rel="stylesheet" href="assets/css/base.css?v=11">
   <style>
     .hero { padding: 36px 0 22px; position: relative; }
     .theme-btn { position: absolute; top: 16px; right: -6px; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); font-size: 14px; font-weight: 600; }
@@ -19,6 +19,8 @@
     .hero p { margin-top: 6px; font-size: 16px; }
     .games { display: grid; gap: 14px; padding-bottom: 28px; }
     .group-title { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--ink-3); margin: 0 4px 10px; }
+    .game .art.online { background: #093541; color: #ffce77; }
+    .online path, .online circle { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
     .game .art.money { background: #12301f; }
     .reload { border: 0; background: none; color: var(--ink-2); text-decoration: underline; font-size: 12px; padding: 8px; }
     .game {
@@ -47,15 +49,29 @@
       <button class="theme-btn" id="theme-btn" type="button"></button>
       <div class="logo" aria-hidden="true">🎲</div>
       <h1>Marque-points</h1>
-      <p class="muted">Vous saisissez, le site calcule.</p>
+      <p class="muted">Autour de la table ou à distance.</p>
     </header>
 
     <h2 class="group-title">Jeux</h2>
     <section class="games" aria-label="Jeux">
+      <a class="game" href="en-ligne/">
+        <div class="art online" aria-hidden="true">
+          <svg width="32" height="32" viewBox="0 0 32 32">
+            <circle cx="16" cy="6" r="3.5"/>
+            <path d="M16 10v19M8 14h16M3 19q2 8 13 10 11-2 13-10M3 19l5 2m21-2-5 2"/>
+          </svg>
+        </div>
+        <div>
+          <h2>Skull King en ligne</h2>
+          <p class="muted small">Créer ou rejoindre une table privée.</p>
+          <span class="resume" id="online-info" hidden></span>
+        </div>
+        <span class="go" aria-hidden="true">›</span>
+      </a>
       <a class="game" href="skull-king/">
         <div class="art" aria-hidden="true">☠️</div>
         <div>
-          <h2>Skull King</h2>
+          <h2>Compteur Skull King</h2>
           <p class="muted small">Annonces, plis et bonus.</p>
           <span class="resume" id="sk-resume" hidden>Une partie est en cours, touchez pour reprendre</span>
         </div>
@@ -76,12 +92,21 @@
       </a>
     </section>
   </main>
-  <footer class="wrap muted tiny">Tout est enregistré sur cet appareil, rien n’est envoyé en ligne.<br><button class="reload" type="button" onclick="mpReload()">Recharger l’application</button></footer>
+  <footer class="wrap muted tiny">Le compteur et les dépenses restent sur cet appareil.<br>Les tables en ligne sont privées et expirent après 24 h.<br><button class="reload" type="button" onclick="mpReload()">Recharger l’application</button></footer>
   <script>
     try {
       const sk = JSON.parse(localStorage.getItem('marque-points:skull-king:v1') || 'null');
       if (sk && sk.current && !sk.current.finished) document.getElementById('sk-resume').hidden = false;
     } catch (e) { /* stockage indisponible */ }
+    function onlineStatus() {
+      const info = document.getElementById('online-info');
+      info.hidden = navigator.onLine !== false;
+      info.textContent = info.hidden ? '' : 'Connexion Internet nécessaire';
+    }
+    onlineStatus();
+    window.addEventListener('online', onlineStatus);
+    window.addEventListener('offline', onlineStatus);
+    window.addEventListener('pageshow', onlineStatus);
     const tb = document.getElementById('theme-btn');
     const showTheme = () => { tb.textContent = `${mpTheme.icon()} ${mpTheme.label()}`; tb.setAttribute('aria-label', `Thème : ${mpTheme.label()}, toucher pour changer`); };
     tb.addEventListener('click', () => { mpTheme.cycle(); showTheme(); });
@@ -92,6 +117,6 @@
       if (n) { const el = document.getElementById('dep-info'); el.textContent = `${n} groupe${n > 1 ? 's' : ''} enregistré${n > 1 ? 's' : ''}`; el.hidden = false; }
     } catch (e) { /* stockage indisponible */ }
   </script>
-  <script src="assets/js/update.js" data-version="10" data-root="./" defer></script>
+  <script src="assets/js/update.js" data-version="11" data-root="./" defer></script>
 </body>
 </html>
